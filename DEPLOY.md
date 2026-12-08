@@ -54,9 +54,11 @@ E abra o site publicado. Ele procura o Helper em `127.0.0.1:7962`–`7966`.
 
 ## Offsets
 
-Os offsets vêm da VAC API (`https://vacapi.blockyai.codes`): o site lê a versão
-atual em `/versions.json` e baixa `/<versão>/fflags.json` (reserva:
-`/<versão>/fflags.hpp`) ao abrir e a cada 30 minutos. Se o navegador bloquear a
+Os offsets vêm da VAC API (`https://vacapi.blockyai.codes`). Com o Helper
+conectado, o site usa a versão do Roblox que está em execução (mesmo que não
+seja a mais recente); sem ele, usa a versão atual de `/versions.json`. Para a
+versão escolhida ele procura, nesta ordem: memória da aba, `data/dumps/` e
+`/<versão>/fflags.json` na API (reserva: `/<versão>/fflags.hpp`). Se o navegador bloquear a
 leitura direta, ele usa o proxy do próprio site em `/api/offsets/` (`_worker.js`
 no Cloudflare, `api/offsets.mjs` na Vercel, `_redirects` no Netlify).
 

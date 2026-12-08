@@ -3,8 +3,8 @@
   "cleanUrls": true,
   "rewrites": [
     {
-      "source": "/api/imtheo/(.*)",
-      "destination": "/api/imtheo?path=$1"
+      "source": "/api/offsets/(.*)",
+      "destination": "/api/offsets?path=$1"
     }
   ],
   "headers": [

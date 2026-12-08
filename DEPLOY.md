@@ -54,6 +54,12 @@ E abra o site publicado. Ele procura o Helper em `127.0.0.1:7962`–`7966`.
 
 ## Offsets
 
+Os offsets vêm da VAC API (`https://vacapi.blockyai.codes`): o site lê a versão
+atual em `/versions.json` e baixa `/<versão>/fflags.json` (reserva:
+`/<versão>/fflags.hpp`) ao abrir e a cada 30 minutos. Se o navegador bloquear a
+leitura direta, ele usa o proxy do próprio site em `/api/offsets/` (`_worker.js`
+no Cloudflare, `api/offsets.mjs` na Vercel, `_redirects` no Netlify).
+
 `data/dumps/` tem os dumps que vão com o site. Para aplicar flags no Linux é
 preciso um dump do cliente do Linux: rode o dumper com o Roblox aberto, copie o
 `version-….json` para `site/dumps/` e rode `bash site/make-vercel.sh` de novo.

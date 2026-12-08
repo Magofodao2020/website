@@ -1,10 +1,12 @@
-// Vercel Function: proxy do PRÓPRIO site para o serviço de offsets (mesma
+// Vercel Function: proxy do PRÓPRIO site para o serviço de offsets, a VAC API (mesma
 // lógica do _worker.js do Cloudflare). O navegador só usa este caminho quando o
 // CORS do serviço bloqueia a leitura direta. Lista fechada, só GET, sem
 // credenciais. Roda no servidor do Vercel — nada no PC do usuário, nada no Helper.
-// Rotas (via rewrite do vercel.json): /api/imtheo/<caminho> → /api/imtheo?path=<caminho>
-const UPSTREAM = 'https://offsets.imtheo.lol';
-const ALLOWED = { 'roblox/version': 60, 'offsets.json': 300, 'FFlags.hpp': 300 };
+// Rotas (via rewrite do vercel.json): /api/offsets/<caminho> → /api/offsets?path=<caminho>
+const UPSTREAM = 'https://vacapi.blockyai.codes';
+// versions.json diz qual é a versão atual; os arquivos de flags são fixados por versão.
+const VERSIONED = /^version-[0-9a-f]{16}\/fflags\.(json|hpp)$/;
+const ttlFor = path => (path === 'versions.json' ? 60 : VERSIONED.test(path) ? 3600 : null);
 const MAX_BYTES = 32 * 1024 * 1024;
 
 function send(res, status, body, headers = {}) {
@@ -22,7 +24,7 @@ export default async function handler(req, res) {
     return send(res, 200, JSON.stringify({ ok: true, proxy: 'painel-bope', host: 'vercel', upstream: UPSTREAM }), { 'Content-Type': 'application/json' });
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Método não permitido.', { Allow: 'GET, HEAD', 'Content-Type': 'text/plain; charset=utf-8' });
-  const ttl = Object.prototype.hasOwnProperty.call(ALLOWED, path) ? ALLOWED[path] : null;
+  const ttl = ttlFor(path);
   if (ttl == null) return send(res, 404, 'Não encontrado.', { 'Content-Type': 'text/plain; charset=utf-8' });
   let upstream;
   try {

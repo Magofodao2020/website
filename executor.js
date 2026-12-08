@@ -5,10 +5,8 @@
 const HELPER = 'http://127.0.0.1:7962';
 const DEFAULT_CODE = '-- cole seu script aqui\nprint(identifyexecutor())\n';
 
-// Multi-client picker — populated from /exec/state.clients. When >1 Roblox
-// process is open, the user picks which one Quorum attaches to; with a single
-// client the picker stays hidden and the Helper auto-picks. Injected into the
-// toolbar at runtime so the HTML stays untouched.
+// Seletor de cliente — preenchido com /exec/state.clients. Com mais de um
+// Roblox aberto, o usuário escolhe em qual injetar; com um só, fica escondido.
 let clientPicker = null;
 let selectedPid = null;
 
@@ -290,55 +288,46 @@ $('btn-inject').addEventListener('click', async () => {
   } catch (e) { log('erro: ' + e.message + ' (helper offline?)', 'err'); }
 });
 
-// Build (and keep in sync with the Helper state) the Roblox-client picker.
-// DOM-only — never injected into the HTML source — so an older executor.html
-// still picks this up without edits. One-off call on first status fetch.
-function ensureClientPicker(toolbar) {
-  if (clientPicker) return;
-  clientPicker = document.createElement('select');
-  clientPicker.id = 'client-picker';
-  clientPicker.className = 'btn btn-sm btn-ghost';
-  clientPicker.style.cssText = 'display:none;margin-right:6px;font-family:inherit;color:inherit;background:transparent;border:1px solid #26262c;border-radius:6px;padding:4px 8px;';
-  clientPicker.title = 'Qual Roblox atacar';
+// Seletor de cliente Roblox (marcação e estilo em executor.html). Fica
+// escondido com 0 ou 1 cliente: aí o Helper escolhe sozinho.
+function ensureClientPicker() {
+  if (clientPicker) return true;
+  clientPicker = $('client-picker');
+  if (!clientPicker) return false;
   clientPicker.addEventListener('change', () => {
     const v = clientPicker.value;
     selectedPid = v && v !== 'auto' ? Number(v) : null;
-    log('alvo: ' + (selectedPid ? 'PID ' + selectedPid : 'auto (primeiro Roblox encontrado)'));
+    log('alvo: ' + (selectedPid ? 'PID ' + selectedPid : 'automático (o Helper escolhe)'));
   });
-  const injectBtn = $('btn-inject');
-  injectBtn.parentNode.insertBefore(clientPicker, injectBtn);
+  return true;
 }
 
 function syncClientPicker(clients) {
-  const injectBtn = $('btn-inject');
-  if (!injectBtn || !injectBtn.parentNode) return;
-  ensureClientPicker(injectBtn.parentNode);
+  if (!ensureClientPicker()) return;
+  const wrap = $('client-picker-wrap');
   const list = Array.isArray(clients) ? clients : [];
   if (list.length <= 1) {
-    // One or zero Roblox → auto mode, hide picker.
-    clientPicker.style.display = 'none';
+    wrap.hidden = true;
     clientPicker.dataset.sig = '';
-    if (list.length === 1) selectedPid = null; // auto will pick it anyway
-    else selectedPid = null;
+    selectedPid = null;
     return;
   }
-  clientPicker.style.display = '';
+  wrap.hidden = false;
   // Só refaz as opções quando a lista muda: refazer a cada heartbeat fecharia
   // o menu enquanto o usuário escolhe.
   const sig = list.map(c => c.pid + (c.attached ? '*' : '')).join(',');
   if (sig === clientPicker.dataset.sig) return;
   clientPicker.dataset.sig = sig;
   const prev = selectedPid;
-  // Rebuild options; preserve selection if PID still present.
   clientPicker.innerHTML = '';
   const auto = document.createElement('option');
   auto.value = 'auto';
-  auto.textContent = 'auto (' + list.length + ' Roblox)';
+  auto.textContent = 'Automático · ' + list.length + ' abertos';
   clientPicker.appendChild(auto);
   for (const c of list) {
     const o = document.createElement('option');
     o.value = String(c.pid);
-    o.textContent = 'PID ' + c.pid + (c.attached ? ' ●' : '');
+    o.textContent = 'PID ' + c.pid + (c.attached ? ' · injetado' : '');
     clientPicker.appendChild(o);
   }
   if (prev && list.some(c => c.pid === prev)) clientPicker.value = String(prev);

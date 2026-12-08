@@ -82,6 +82,16 @@
       .btn-sm { height: 32px; padding: 0 11px; font-size: 12.5px; border-radius: 8px; }
       kbd { font-family: var(--mono); font-size: 10.5px; padding: 1px 5px; border-radius: 5px; border: 1px solid currentColor; opacity: .7; font-weight: 500; }
 
+      /* Seletor de cliente: só aparece com mais de um Roblox aberto */
+      .picker { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 4px 0 12px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text-2); transition: border-color .12s, background .12s; }
+      .picker[hidden] { display: none; }
+      .picker:hover { background: var(--surface-3); }
+      .picker:focus-within { border-color: var(--gold); }
+      .picker svg { color: var(--gold); }
+      .picker .lbl { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); font-weight: 600; }
+      .picker select { appearance: none; -webkit-appearance: none; height: 30px; max-width: 220px; padding: 0 28px 0 8px; border: 0; border-radius: 7px; outline: none; cursor: pointer; color: var(--text); font: 500 12px var(--mono); background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237c7c86' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center / 14px; }
+      .picker select option { background: var(--surface); color: var(--text); }
+
       .notice { display: none; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--red-line); background: var(--red-soft); font-size: 13px; color: var(--text-2); }
       .notice.show { display: flex; }
       .notice svg { color: var(--red); width: 18px; height: 18px; margin-top: 1px; }
@@ -138,6 +148,8 @@
         .toolbar .btn { flex: 1; }
         .toolbar .spacer { display: none; }
         .toolbar .chip { width: 100%; justify-content: center; }
+        .picker { width: 100%; }
+        .picker select { flex: 1; max-width: none; }
       }
     </style>
   </head>
@@ -153,6 +165,7 @@
       <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
       <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
       <symbol id="i-alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></symbol>
+      <symbol id="i-monitor" viewBox="0 0 24 24"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></symbol>
       <symbol id="i-back" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
     </svg>
 
@@ -172,6 +185,11 @@
         <div class="toolbar">
           <div class="chip err" id="loader-pill"><span class="dot"></span><span id="loader-status">helper offline</span></div>
           <div class="spacer"></div>
+          <label class="picker" id="client-picker-wrap" title="Em qual Roblox injetar e executar" hidden>
+            <svg class="i"><use href="#i-monitor"/></svg>
+            <span class="lbl">Cliente</span>
+            <select id="client-picker" aria-label="Cliente Roblox"></select>
+          </label>
           <button class="btn btn-gold" id="btn-inject"><svg class="i"><use href="#i-syringe"/></svg>Injetar</button>
           <button class="btn btn-primary" id="btn-run"><svg class="i"><use href="#i-play"/></svg>Executar <kbd>F5</kbd></button>
         </div>

@@ -5,6 +5,13 @@
 const HELPER = 'http://127.0.0.1:7962';
 const DEFAULT_CODE = '-- cole seu script aqui\nprint(identifyexecutor())\n';
 
+// Multi-client picker — populated from /exec/state.clients. When >1 Roblox
+// process is open, the user picks which one Quorum attaches to; with a single
+// client the picker stays hidden and the Helper auto-picks. Injected into the
+// toolbar at runtime so the HTML stays untouched.
+let clientPicker = null;
+let selectedPid = null;
+
 const $ = id => document.getElementById(id);
 const icon = name => {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -230,13 +237,24 @@ require(['vs/editor/editor.main'], () => {
 });
 }
 
+function currentPidParam() {
+  // Only send pid if the user actually selected one in the picker — otherwise
+  // let the Helper's auto-detection run. Avoids pinning to a stale PID after
+  // Roblox restarts.
+  if (!selectedPid) return {};
+  return { pid: selectedPid };
+}
+
 async function runScript() {
   if (!editor) return;
   const body = editor.getValue();
   if (!body.trim()) { log('script vazio', 'err'); return; }
   try {
-    const j = await api('/script', { method: 'POST', body: JSON.stringify({ body }) });
-    if (j.ok) log('enviado (' + body.length + ' bytes)', 'ok');
+    const j = await api('/script', {
+      method: 'POST',
+      body: JSON.stringify({ body, ...currentPidParam() }),
+    });
+    if (j.ok) log('enviado (' + body.length + ' bytes)' + (j.pid ? ' → PID ' + j.pid : ''), 'ok');
     else log('falhou: ' + (j.message || 'erro desconhecido'), 'err');
   } catch (e) { log('erro: ' + e.message + ' (helper offline?)', 'err'); }
 }
@@ -261,15 +279,75 @@ window.addEventListener('keydown', e => {
 });
 
 $('btn-inject').addEventListener('click', async () => {
-  log('injetando…');
+  log('injetando' + (selectedPid ? ' em PID ' + selectedPid : '') + '…');
   try {
-    const r = await api('/inject', { method: 'POST' });
-    if (r.ok) { log(r.message || 'injetado', 'ok'); refreshStatus(); }
+    const r = await api('/inject', {
+      method: 'POST',
+      body: JSON.stringify({ ...currentPidParam() }),
+    });
+    if (r.ok) { log((r.message || 'injetado') + (r.pid ? ' → PID ' + r.pid : ''), 'ok'); refreshStatus(); }
     else log('falha: ' + (r.message || 'desconhecido'), 'err');
   } catch (e) { log('erro: ' + e.message + ' (helper offline?)', 'err'); }
 });
 
-// Status heartbeat — chama o /exec/state do Helper
+// Build (and keep in sync with the Helper state) the Roblox-client picker.
+// DOM-only — never injected into the HTML source — so an older executor.html
+// still picks this up without edits. One-off call on first status fetch.
+function ensureClientPicker(toolbar) {
+  if (clientPicker) return;
+  clientPicker = document.createElement('select');
+  clientPicker.id = 'client-picker';
+  clientPicker.className = 'btn btn-sm btn-ghost';
+  clientPicker.style.cssText = 'display:none;margin-right:6px;font-family:inherit;color:inherit;background:transparent;border:1px solid #26262c;border-radius:6px;padding:4px 8px;';
+  clientPicker.title = 'Qual Roblox atacar';
+  clientPicker.addEventListener('change', () => {
+    const v = clientPicker.value;
+    selectedPid = v && v !== 'auto' ? Number(v) : null;
+    log('alvo: ' + (selectedPid ? 'PID ' + selectedPid : 'auto (primeiro Roblox encontrado)'));
+  });
+  const injectBtn = $('btn-inject');
+  injectBtn.parentNode.insertBefore(clientPicker, injectBtn);
+}
+
+function syncClientPicker(clients) {
+  const injectBtn = $('btn-inject');
+  if (!injectBtn || !injectBtn.parentNode) return;
+  ensureClientPicker(injectBtn.parentNode);
+  const list = Array.isArray(clients) ? clients : [];
+  if (list.length <= 1) {
+    // One or zero Roblox → auto mode, hide picker.
+    clientPicker.style.display = 'none';
+    clientPicker.dataset.sig = '';
+    if (list.length === 1) selectedPid = null; // auto will pick it anyway
+    else selectedPid = null;
+    return;
+  }
+  clientPicker.style.display = '';
+  // Só refaz as opções quando a lista muda: refazer a cada heartbeat fecharia
+  // o menu enquanto o usuário escolhe.
+  const sig = list.map(c => c.pid + (c.attached ? '*' : '')).join(',');
+  if (sig === clientPicker.dataset.sig) return;
+  clientPicker.dataset.sig = sig;
+  const prev = selectedPid;
+  // Rebuild options; preserve selection if PID still present.
+  clientPicker.innerHTML = '';
+  const auto = document.createElement('option');
+  auto.value = 'auto';
+  auto.textContent = 'auto (' + list.length + ' Roblox)';
+  clientPicker.appendChild(auto);
+  for (const c of list) {
+    const o = document.createElement('option');
+    o.value = String(c.pid);
+    o.textContent = 'PID ' + c.pid + (c.attached ? ' ●' : '');
+    clientPicker.appendChild(o);
+  }
+  if (prev && list.some(c => c.pid === prev)) clientPicker.value = String(prev);
+  else { clientPicker.value = 'auto'; selectedPid = null; }
+}
+
+// Status heartbeat — chama o /exec/state do Helper. New Quorum shape uses
+// {attached, robloxPid, clients:[{pid, attached}]}. Falls back to the legacy
+// {injected, pid} fields so an older Helper still renders sanely.
 async function refreshStatus() {
   const pill = $('loader-pill');
   const txt = $('loader-status');
@@ -278,12 +356,23 @@ async function refreshStatus() {
     const s = await api('/exec/state');
     banner.classList.remove('show');
     pill.classList.remove('err');
-    if (s.injected) { pill.classList.remove('idle'); pill.classList.add('on'); txt.textContent = `injetado · PID ${s.pid}`; }
-    else { pill.classList.remove('on'); pill.classList.add('idle'); txt.textContent = 'helper online · não injetado'; }
+    syncClientPicker(s.clients);
+    const activePid = s.robloxPid != null ? s.robloxPid : s.pid;
+    const isOn = !!(s.attached || s.injected);
+    if (isOn) {
+      pill.classList.remove('idle'); pill.classList.add('on');
+      txt.textContent = `injetado · PID ${activePid}` + (s.clients && s.clients.length > 1 ? ` (${s.clients.length} Roblox)` : '');
+    } else {
+      pill.classList.remove('on'); pill.classList.add('idle');
+      txt.textContent = (s.clients && s.clients.length > 0
+        ? `helper online · ${s.clients.length} Roblox detectado(s) · não injetado`
+        : 'helper online · não injetado');
+    }
   } catch {
     pill.classList.remove('on', 'idle'); pill.classList.add('err');
     txt.textContent = 'helper offline';
     banner.classList.add('show');
+    syncClientPicker([]);
   }
 }
 refreshStatus();

@@ -387,7 +387,7 @@ window.addEventListener('keydown', (e) => {
 $('btn-inject').addEventListener('click', async () => {
   log('armando runtime / conectando ao bridge…');
   try {
-    const r = await api('/inject', { method: 'POST', body: '{}' }, 16000);
+    const r = await api('/inject', { method: 'POST', body: '{}' }, 22000);
     if (r.ok) {
       log(r.message || 'conectado', r.waitingForClient ? 'warn' : 'ok');
       refreshStatus();

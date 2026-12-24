@@ -6,8 +6,8 @@
 //
 // Toda resposta do proxy leva X-Bope-Proxy: 1 e X-Bope-Upstream-Status, para o
 // site distinguir "proxy ausente" de "o serviço respondeu erro".
-const UPSTREAM = 'https://offsets.imtheo.lol';
-const ALLOWED = { 'roblox/version': 60, 'offsets.json': 300, 'FFlags.hpp': 300 };
+const UPSTREAM = 'https://vacapi.blockyai.codes';
+const ALLOWED = { 'offsets/manifest.json': 60, 'versions.json': 60, 'offsets.json': 300, 'fflags.json': 300, 'fflags.hpp': 300 };
 const MAX_BYTES = 32 * 1024 * 1024;
 
 function reply(body, status, extra = {}) {

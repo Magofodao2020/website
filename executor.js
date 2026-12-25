@@ -1,5 +1,5 @@
 // Executor — Painel do BOPE
-// Conversa com o Helper local (node 626.js) em http://127.0.0.1:7962..7966.
+// Conversa com o runtime nativo embutido em http://127.0.0.1:7962..7966 (sem Node.js).
 // Funciona avulso e embutido na aba "Executor" do painel (?embed=1).
 'use strict';
 
@@ -401,9 +401,9 @@ $('btn-inject').addEventListener('click', async () => {
 
 $('btn-clean').addEventListener('click', async () => {
   try {
-    const r = await api('/exec/clean', { method: 'POST', body: JSON.stringify({ restoreStock: false }) }, 5000);
-    if (r.ok) log(r.message || 'seção de runtime desarmada', 'ok');
-    else log(r.message || 'não foi possível limpar completamente', 'warn');
+    const r = await api('/exec/panic', { method: 'POST', body: '{}' }, 5000);
+    if (r.ok) log(r.message || 'Pânico executado: porta 7962 encerrada', 'ok');
+    else log(r.message || 'não foi possível acionar pânico', 'warn');
     refreshStatus();
   } catch (e) {
     log('erro ao desarmar: ' + e.message, 'err');
@@ -440,7 +440,8 @@ function updateUiFromState(s) {
     pill.classList.remove('idle');
     pill.classList.add('on');
     const portPart = s.bridgePort ? `:${s.bridgePort}` : '';
-    txt.textContent = `pronto · PID ${s.pid}${portPart}`;
+    const modeLbl = s.mode === 'embedded' ? 'embutido' : 'pronto';
+    txt.textContent = `${modeLbl} · PID ${s.pid}${portPart}`;
   } else if (s.robloxFound) {
     pill.classList.remove('on');
     pill.classList.add('idle');
@@ -529,7 +530,7 @@ async function refreshStatus() {
     lastState = null;
     $('loader-pill').classList.remove('on', 'idle');
     $('loader-pill').classList.add('err');
-    $('loader-status').textContent = 'helper offline';
+    $('loader-status').textContent = 'aguardando cliente';
     $('game-pill').classList.remove('show');
     $('btn-autoexec').style.display = 'none';
     $('offline-banner').classList.add('show');

@@ -182,10 +182,10 @@
 
       <div class="body">
         <div class="toolbar">
-          <div class="chip err" id="loader-pill"><span class="dot"></span><span id="loader-status">helper offline</span></div>
+          <div class="chip err" id="loader-pill"><span class="dot"></span><span id="loader-status">aguardando cliente</span></div>
           <div class="chip meta" id="game-pill"></div>
           <div class="spacer"></div>
-          <button class="btn btn-sm" id="btn-clean" title="Desarmar seção compartilhada (e limpar rastro se fechado)"><svg class="i"><use href="#i-shield"/></svg>Desarmar</button>
+          <button class="btn btn-sm" id="btn-clean" title="Pânico (Ctrl+Shift+F12): reverte FFlags, remove hooks, limpa RAM e encerra a porta 7962"><svg class="i"><use href="#i-shield"/></svg>Pânico <kbd>Ctrl+Shift+F12</kbd></button>
           <button class="btn btn-gold" id="btn-inject"><svg class="i"><use href="#i-plug"/></svg>Conectar</button>
           <button class="btn btn-primary" id="btn-run"><svg class="i"><use href="#i-play"/></svg>Executar <kbd>F5</kbd></button>
         </div>
@@ -193,8 +193,8 @@
         <div class="notice" id="offline-banner" role="alert">
           <svg class="i"><use href="#i-alert"/></svg>
           <div>
-            <strong>Helper local não encontrado (<code>127.0.0.1:7962–7966</code>).</strong>
-            Inicie o Helper local (<code>node 626.js</code>) na pasta configurada para liberar o bridge em memória.
+            <strong>Runtime embutido não encontrado (<code>127.0.0.1:7962–7966</code>).</strong>
+            Abra o cliente Roblox instalado — o servidor local nativo sobe automaticamente em ~5s, sem Node.js ou executáveis extras.
           </div>
         </div>
 
@@ -245,6 +245,6 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
-    <script src="./executor.js?v=2"></script>
+    <script src="./executor.js?v=3"></script>
   </body>
 </html>
